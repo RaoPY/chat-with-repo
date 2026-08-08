@@ -1,0 +1,68 @@
+import chromadb
+from sentence_transformers import SentenceTransformer
+
+EMBEDDING_MODEL_NAME = "all-MiniLM-L6-v2"
+CHROMA_PATH = "data/chroma_db"
+
+
+def get_embedding_model() -> SentenceTransformer:
+    # load the local embedding model
+    return SentenceTransformer(EMBEDDING_MODEL_NAME)
+
+
+def get_chroma_collection(collection_name: str):
+    # connect to or create a local ChromaDB collection
+    client = chromadb.PersistentClient(path=CHROMA_PATH)
+    collection = client.get_or_create_collection(name=collection_name)
+    return collection
+
+
+def is_already_indexed(collection) -> bool:
+    return collection.count() > 0
+
+
+def embed_and_store(chunks: list[dict], collection_name: str) -> None:
+    collection = get_chroma_collection(collection_name)
+
+    if is_already_indexed(collection):
+        print(f"Collection '{collection_name}' already indexed ({collection.count()} chunks). Skipping.")
+        return
+
+    model = get_embedding_model()
+
+    texts = []
+    ids = []
+    metadatas = []
+
+    for chunk in chunks:
+        texts.append(chunk["text"])
+        ids.append(f"{chunk['path']}::chunk{chunk['chunk_index']}")
+        metadatas.append({"path": chunk["path"], "chunk_index": chunk["chunk_index"]})
+        
+    # texts = [chunk["text"] for chunk in chunks]
+    # ids = [f"{chunk['path']}::chunk{chunk['chunk_index']}" for chunk in chunks]
+    # metadatas = [{"path": chunk["path"], "chunk_index": chunk["chunk_index"]} for chunk in chunks]
+
+    print(f"Embedding {len(texts)} chunks...")
+    embeddings = model.encode(texts).tolist() # convert NumPy array to plain Python list for ChromaDB
+
+    collection.add(
+        ids=ids,
+        embeddings=embeddings,
+        documents=texts,
+        metadatas=metadatas,
+    )
+    print(f"Stored {len(texts)} chunks in collection '{collection_name}'.")
+
+
+if __name__ == "__main__":
+    from ingestion import clone_repo, load_files
+    from chunking import chunk_files
+
+    repo_url = "https://github.com/RaoPY/bookmarks-everywhere"
+    local_path = clone_repo(repo_url, "data/bookmarks-everywhere")
+    files = load_files(local_path)
+    chunks = chunk_files(files)
+
+    embed_and_store(chunks, collection_name="bookmarks-everywhere")
+
