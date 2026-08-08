@@ -1,7 +1,15 @@
+import os
+from dotenv import load_dotenv
 import ollama
+from google import genai
 from retrieval import retrieve_chunks
 
-OLLAMA_MODEL = "qwen2.5-coder:1.5b"
+load_dotenv()  # load variables from .env file into the environment
+
+LLM_PROVIDER = os.getenv("LLM_PROVIDER", "ollama")
+OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen2.5-coder:1.5b")
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.6-flash")
+
 
 def build_prompt(question: str, chunks: list[dict]) -> str:
     context_sections = []
@@ -24,9 +32,27 @@ Answer:"""
     return prompt
 
 
-def ask_llm(prompt: str) -> str:
+def ask_ollama(prompt: str) -> str:
     response = ollama.generate(model=OLLAMA_MODEL, prompt=prompt)
     return response["response"] # response dict contains additional metadata, so returning only the LLM's generated text
+
+
+def ask_gemini(prompt: str) -> str:
+    api_key = os.getenv("GEMINI_API_KEY")
+    client = genai.Client(api_key=api_key)
+
+    response = client.models.generate_content(
+        model=GEMINI_MODEL,
+        contents=prompt,
+    )
+    return response.text
+
+
+def ask_llm(prompt: str) -> str:
+    if LLM_PROVIDER == "gemini": # based on .env configuration
+        return ask_gemini(prompt)
+    else:
+        return ask_ollama(prompt)
 
 
 def answer_question(question: str, collection_name: str) -> str:
@@ -36,10 +62,12 @@ def answer_question(question: str, collection_name: str) -> str:
     answer = ask_llm(prompt)
     return answer
 
+
 if __name__ == "__main__":
     question = "How does the login functionality work in this app?"
     answer = answer_question(question, collection_name="bookmarks-everywhere")
 
+    print(f"Using provider: {LLM_PROVIDER}")
     print(f"Question: {question}\n")
     print(f"Answer:\n{answer}")
 
