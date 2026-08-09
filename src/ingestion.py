@@ -66,7 +66,15 @@ def load_files(repo_path: str) -> list[dict]: # dict contains: relative path, fi
 
 
 if __name__ == "__main__":
-    # for quick test
+    """ Quick test of the ingestion module for repository cloning and file loading.
+    Since this code is inside the if __name__ == "__main__" block, it will run
+    only when ingestion.py is executed directly, because Python sets __name__
+    to "__main__" in that case. If the ingestion module is imported somewhere
+    else, __name__ will be set to the module's name (for example, "ingestion"),
+    so this block will not run. This allows us to keep quick testing code in
+    each module, test modules individually, and import them elsewhere without
+    having to comment out or remove the testing code. """
+
     repo_url = "https://github.com/RaoPY/bookmarks-everywhere"
     local_path = clone_repo(repo_url, "data/bookmarks-everywhere")
     files = load_files(local_path)

@@ -1,0 +1,86 @@
+import streamlit as st
+from ingestion import clone_repo, load_files
+from chunking import chunk_files
+from embeddings import embed_and_store, get_chroma_collection, is_already_indexed
+from llm import answer_question
+
+st.set_page_config(page_title="Chat with GitHub Repo", page_icon="💬")
+
+st.title("💬 Chat with a GitHub Repo")
+
+# store values across reruns using session state
+if "collection_name" not in st.session_state:
+    st.session_state.collection_name = None
+
+if "chat_history" not in st.session_state:
+    st.session_state.chat_history = []
+
+
+# extract the repo name from GitHub URL to use as the folder/collection name
+def get_repo_name(repo_url: str) -> str:
+    return repo_url.rstrip("/").split("/")[-1]
+
+
+# sidebar - index a repository
+with st.sidebar:
+    st.header("Index a Repository")
+    repo_url = st.text_input("GitHub repo URL", placeholder="https://github.com/user/repo")
+
+    if st.button("Index Repository"):
+        if not repo_url:
+            st.warning("Please enter a repo URL first.")
+        else:
+            repo_name = get_repo_name(repo_url)
+            local_path = f"data/{repo_name}"
+
+            with st.spinner("Cloning repository..."):
+                clone_repo(repo_url, local_path)
+
+            collection = get_chroma_collection(repo_name)
+
+            if is_already_indexed(collection):
+                st.info(f"'{repo_name}' is already indexed. Ready to chat!")
+            else:
+                with st.spinner("Reading files..."):
+                    files = load_files(local_path)
+
+                with st.spinner("Chunking files..."):
+                    chunks = chunk_files(files)
+
+                with st.spinner(f"Embedding {len(chunks)} chunks (this may take a minute)..."):
+                    embed_and_store(chunks, collection_name=repo_name)
+
+                st.success(f"Indexed '{repo_name}' successfully!")
+
+            st.session_state.collection_name = repo_name
+            st.session_state.chat_history = []  # reset chat when a new repo is loaded
+
+
+# main area - chat interface
+if st.session_state.collection_name is None:
+    st.info("👈 Enter a GitHub repo URL in the sidebar and click 'Index Repository' to get started.")
+else:
+    st.caption(f"Chatting with: **{st.session_state.collection_name}**")
+
+    # display past messages
+    for message in st.session_state.chat_history:
+        with st.chat_message(message["role"]):
+            st.markdown(message["content"])
+
+    # get user question
+    user_question = st.chat_input("Ask a question about this repo...")
+
+    if user_question:
+        # show user input message
+        st.session_state.chat_history.append({"role": "user", "content": user_question})
+        with st.chat_message("user"):
+            st.markdown(user_question)
+
+        # generate and show the answer
+        with st.chat_message("assistant"):
+            with st.spinner("Thinking..."):
+                answer = answer_question(user_question, st.session_state.collection_name)
+                st.markdown(answer)
+
+        st.session_state.chat_history.append({"role": "assistant", "content": answer})
+
