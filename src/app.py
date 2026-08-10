@@ -33,8 +33,12 @@ with st.sidebar:
             repo_name = get_repo_name(repo_url)
             local_path = f"data/{repo_name}"
 
-            with st.spinner("Cloning repository..."):
-                clone_repo(repo_url, local_path)
+            try:
+                with st.spinner("Cloning repository..."):
+                    clone_repo(repo_url, local_path)
+            except Exception as e:
+                st.error(f"Couldn't clone that repository. Please check that the URL is correct and public.\n\nDetails: {e}")
+                st.stop()
 
             collection = get_chroma_collection(repo_name)
 
@@ -43,6 +47,10 @@ with st.sidebar:
             else:
                 with st.spinner("Reading files..."):
                     files = load_files(local_path)
+
+                if not files:
+                    st.error("No supported source files found in this repository. It may be empty or contain file types this app doesn't index yet.")
+                    st.stop()
 
                 with st.spinner("Chunking files..."):
                     chunks = chunk_files(files)
@@ -79,7 +87,13 @@ else:
         # generate and show the answer
         with st.chat_message("assistant"):
             with st.spinner("Thinking..."):
-                result = answer_question(user_question, st.session_state.collection_name)
+                try:
+                    result = answer_question(user_question, st.session_state.collection_name)
+                except Exception as e:
+                    st.error(f"Something went wrong while generating the answer.\n\nDetails: {e}")
+                    st.caption("If you're using Ollama, make sure it's running (`ollama serve`). If using Gemini, check your API key in `.env`. Then ask your question again.")
+                    st.stop()
+
                 st.markdown(result["answer"])
 
                 with st.expander("📄 Sources used"):
@@ -95,5 +109,5 @@ else:
                     for file_path in unique_files:
                         st.caption(f"**{file_path}**")
 
-        st.session_state.chat_history.append({"role": "assistant", "content": result["answer"]})
+                st.session_state.chat_history.append({"role": "assistant", "content": result["answer"]})
 
