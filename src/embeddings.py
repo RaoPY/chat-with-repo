@@ -1,3 +1,12 @@
+# load .env before importing sentence_transformers, since HF_HUB_OFFLINE must be set before the library is imported to take effect
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+# skip Hugging Face's online update check when running in offline mode
+# read HF_HUB_OFFLINE from .env and set it in os.environ, since Hugging Face libraries read environment variables from os.environ; a plain Python variable with the same name would have no effect
+os.environ["HF_HUB_OFFLINE"] = os.getenv("HF_HUB_OFFLINE", "0")
+
 import chromadb
 from sentence_transformers import SentenceTransformer
 
