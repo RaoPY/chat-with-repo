@@ -79,8 +79,21 @@ else:
         # generate and show the answer
         with st.chat_message("assistant"):
             with st.spinner("Thinking..."):
-                answer = answer_question(user_question, st.session_state.collection_name)
-                st.markdown(answer)
+                result = answer_question(user_question, st.session_state.collection_name)
+                st.markdown(result["answer"])
 
-        st.session_state.chat_history.append({"role": "assistant", "content": answer})
+                with st.expander("📄 Sources used"):
+                    # store the source file paths in a set to remove duplicates
+                    source_paths = set()
+                    for chunk in result["sources"]:
+                        source_paths.add(chunk["path"])
+                    # sort the paths so the order is consistent every time
+                    unique_files = sorted(source_paths)
+
+                    # unique_files = sorted(set(chunk["path"] for chunk in result["sources"]))
+
+                    for file_path in unique_files:
+                        st.caption(f"**{file_path}**")
+
+        st.session_state.chat_history.append({"role": "assistant", "content": result["answer"]})
 

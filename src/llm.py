@@ -55,19 +55,26 @@ def ask_llm(prompt: str) -> str:
         return ask_ollama(prompt)
 
 
-def answer_question(question: str, collection_name: str) -> str:
+def answer_question(question: str, collection_name: str) -> dict:
     # run the full RAG pipeline
     chunks = retrieve_chunks(question, collection_name)
     prompt = build_prompt(question, chunks)
     answer = ask_llm(prompt)
-    return answer
+    # return both the answer and the chunks used so the UI can show the sources
+    return {
+        "answer": answer,
+        "sources": chunks,
+    }
 
 
 if __name__ == "__main__":
     question = "How does the login functionality work in this app?"
-    answer = answer_question(question, collection_name="bookmarks-everywhere")
+    result = answer_question(question, collection_name="bookmarks-everywhere")
 
     print(f"Using provider: {LLM_PROVIDER}")
     print(f"Question: {question}\n")
-    print(f"Answer:\n{answer}")
+    print(f"Answer:\n{result['answer']}")
+    print(f"\nSources used:")
+    for chunk in result["sources"]:
+        print(f" - {chunk['path']} [chunk {chunk['chunk_index']}]")
 
