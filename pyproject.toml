@@ -1,10 +1,10 @@
 [project]
 name = "chat-with-repo"
 version = "0.1.0"
-description = "Add your description here"
+description = "A RAG application for chatting with public GitHub repositories using local or cloud LLMs."
 readme = "README.md"
 authors = [
-    { name = "Piyush Yadav", email = "piyushyadav2001@gmail.com" }
+    { name = "Piyush Yadav" }
 ]
 requires-python = ">=3.11"
 dependencies = [
@@ -17,6 +17,6 @@ dependencies = [
     "streamlit>=1.61.1",
 ]
 
+# Configures uv for dependency and virtual-environment management only; this project is not intended to be built or installed as a distributable package. Scripts are run directly (for example, `uv run streamlit run src/app.py`).
 [tool.uv]
 package = false
-
