@@ -13,15 +13,30 @@ from sentence_transformers import SentenceTransformer
 EMBEDDING_MODEL_NAME = "all-MiniLM-L6-v2"
 CHROMA_PATH = "data/chroma_db"
 
+# for caching embedding model and chroma client
+_embedding_model = None
+_chroma_client = None
+
 
 def get_embedding_model() -> SentenceTransformer:
-    # load the local embedding model
-    return SentenceTransformer(EMBEDDING_MODEL_NAME)
+    # load the local embedding model once, then reuse it
+    global _embedding_model
+    if _embedding_model is None:
+        _embedding_model = SentenceTransformer(EMBEDDING_MODEL_NAME)
+    return _embedding_model
+
+
+def get_chroma_client():
+    # create one ChromaDB client and reuse it
+    global _chroma_client
+    if _chroma_client is None:
+        _chroma_client = chromadb.PersistentClient(path=CHROMA_PATH)
+    return _chroma_client
 
 
 def get_chroma_collection(collection_name: str):
     # connect to or create a local ChromaDB collection
-    client = chromadb.PersistentClient(path=CHROMA_PATH)
+    client = get_chroma_client()
     collection = client.get_or_create_collection(name=collection_name)
     return collection
 
