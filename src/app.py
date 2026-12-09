@@ -88,7 +88,7 @@ else:
         with st.chat_message("assistant"):
             with st.spinner("Thinking..."):
                 try:
-                    result = answer_question(user_question, st.session_state.collection_name)
+                    result = answer_question(user_question, st.session_state.collection_name, history=st.session_state.chat_history[:-1]) # [:-1] to exclude the current question as it's passed separately
                 except Exception as e:
                     st.error(f"Something went wrong while generating the answer.\n\nDetails: {e}")
                     st.caption("If you're using Ollama, make sure it's running (`ollama serve`). If using Gemini, check your API key in `.env`. Then ask your question again.")
