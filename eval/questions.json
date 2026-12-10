@@ -1,0 +1,147 @@
+{
+  "repo": "pallets/flask",
+  "commit": "49943b5",
+  "description": "20 file-level questions for the Flask codebase",
+  "questions": [
+    {
+      "id": "q01",
+      "question": "How does the Flask application object dispatch a request and handle unhandled exceptions in wsgi_app?",
+      "relevant_files": ["src/flask/app.py"],
+      "expected_definitions": ["def wsgi_app("],
+      "notes": "Flask.wsgi_app and handle_exception"
+    },
+    {
+      "id": "q02",
+      "question": "How does Flask load configuration values from a Python settings file?",
+      "relevant_files": ["src/flask/config.py"],
+      "expected_definitions": ["def from_pyfile("],
+      "notes": "Config.from_pyfile"
+    },
+    {
+      "id": "q03",
+      "question": "How is the flask run command implemented to start the development server?",
+      "relevant_files": ["src/flask/cli.py"],
+      "expected_definitions": ["def run_command("],
+      "notes": "run_command"
+    },
+    {
+      "id": "q04",
+      "question": "Where are the request, session, g, and current_app context-local proxies defined?",
+      "relevant_files": ["src/flask/globals.py"],
+      "expected_definitions": ["current_app: FlaskProxy", "request: RequestProxy", "session: SessionMixinProxy"],
+      "notes": "ContextVar and LocalProxy objects"
+    },
+    {
+      "id": "q05",
+      "question": "How does render_template add context and render a Jinja template?",
+      "relevant_files": ["src/flask/templating.py"],
+      "expected_definitions": ["def render_template("],
+      "notes": "render_template, _render, update_template_context"
+    },
+    {
+      "id": "q06",
+      "question": "How can a test client modify the session before sending a request?",
+      "relevant_files": ["src/flask/testing.py"],
+      "expected_definitions": ["def session_transaction("],
+      "notes": "FlaskClient.session_transaction"
+    },
+    {
+      "id": "q07",
+      "question": "How are signed cookie sessions opened and saved?",
+      "relevant_files": ["src/flask/sessions.py"],
+      "expected_definitions": ["class SecureCookieSessionInterface"],
+      "notes": "SecureCookieSessionInterface.open_session and save_session"
+    },
+    {
+      "id": "q08",
+      "question": "How does a class-based MethodView choose the handler for the current HTTP method?",
+      "relevant_files": ["src/flask/views.py"],
+      "expected_definitions": ["class MethodView"],
+      "notes": "MethodView.dispatch_request"
+    },
+    {
+      "id": "q09",
+      "question": "How does the url_for helper generate a URL for a named endpoint?",
+      "relevant_files": ["src/flask/helpers.py"],
+      "expected_definitions": ["def url_for("],
+      "notes": "url_for delegates to current_app.url_for"
+    },
+    {
+      "id": "q10",
+      "question": "Where are Flask's custom Request and Response wrapper classes defined?",
+      "relevant_files": ["src/flask/wrappers.py"],
+      "expected_definitions": ["class Request", "class Response"],
+      "notes": "Request and Response subclasses"
+    },
+    {
+      "id": "q11",
+      "question": "How does the default JSON provider serialize datetimes, UUIDs, and dataclasses?",
+      "relevant_files": ["src/flask/json/provider.py"],
+      "expected_definitions": ["class DefaultJSONProvider"],
+      "notes": "DefaultJSONProvider and _default"
+    },
+    {
+      "id": "q12",
+      "question": "How does the tagged JSON serializer store tuples, bytes, and other non-JSON types?",
+      "relevant_files": ["src/flask/json/tag.py"],
+      "expected_definitions": ["class TaggedJSONSerializer"],
+      "notes": "TaggedJSONSerializer and JSONTag classes"
+    },
+    {
+      "id": "q13",
+      "question": "How does AppContext push and pop the current application and request state?",
+      "relevant_files": ["src/flask/ctx.py"],
+      "expected_definitions": ["class AppContext"],
+      "notes": "AppContext push and pop"
+    },
+    {
+      "id": "q14",
+      "question": "How does a blueprint defer route registration until it is registered on an app?",
+      "relevant_files": ["src/flask/sansio/blueprints.py"],
+      "expected_definitions": ["def record("],
+      "notes": "Blueprint.record and deferred setup functions"
+    },
+    {
+      "id": "q15",
+      "question": "How does the route decorator register a view function with the URL map?",
+      "relevant_files": ["src/flask/sansio/scaffold.py"],
+      "expected_definitions": ["def route("],
+      "notes": "Scaffold.route calls add_url_rule"
+    },
+    {
+      "id": "q16",
+      "question": "How does Flask.create_jinja_environment configure autoescaping, auto-reload, and template globals?",
+      "relevant_files": ["src/flask/app.py"],
+      "expected_definitions": ["def create_jinja_environment("],
+      "notes": "Flask.create_jinja_environment"
+    },
+    {
+      "id": "q17",
+      "question": "How does Flask configure the application logger and its default handler?",
+      "relevant_files": ["src/flask/logging.py"],
+      "expected_definitions": ["def create_logger("],
+      "notes": "create_logger, has_level_handler, default_handler"
+    },
+    {
+      "id": "q18",
+      "question": "What happens when the python -m flask command is executed?",
+      "relevant_files": ["src/flask/__main__.py"],
+      "expected_definitions": ["from .cli import main"],
+      "notes": "imports and calls cli.main"
+    },
+    {
+      "id": "q19",
+      "question": "How does Flask explain a missing file in request.files while debugging?",
+      "relevant_files": ["src/flask/debughelpers.py"],
+      "expected_definitions": ["class DebugFilesKeyError"],
+      "notes": "DebugFilesKeyError"
+    },
+    {
+      "id": "q20",
+      "question": "Where are Flask's request lifecycle signals such as request_started and template_rendered defined?",
+      "relevant_files": ["src/flask/signals.py"],
+      "expected_definitions": ["request_started = _signals.signal"],
+      "notes": "blinker Namespace and signal objects"
+    }
+  ]
+}

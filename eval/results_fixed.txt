@@ -1,0 +1,37 @@
+﻿Evaluation: fixed 800/100 chunking
+Repository: pallets/flask @ 49943b5
+Questions: eval/questions.json
+Top-k: 5
+
+Metrics:
+  File Hit@5       = expected file appears in the top 5 retrieved chunks
+  Definition Hit@5 = expected def/class definition appears in the top 5 chunks
+  MRR@5            = mean reciprocal rank of the first correct result
+
+Collection: flask
+ID    File Rank  Definition Rank
+q01   1          -
+q02   1          -
+q03   2          -
+q04   1          1
+q05   1          1
+q06   4          4
+q07   1          -
+q08   1          1
+q09   3          -
+q10   1          2
+q11   1          1
+q12   1          1
+q13   1          -
+q14   1          -
+q15   1          -
+q16   1          -
+q17   2          2
+q18   -          -
+q19   2          -
+q20   -          -
+------------------------------------------------------------
+Collection: flask
+Questions:  20
+File       Hit@5: 18/20 = 0.900   MRR@5: 0.754
+Definition Hit@5: 8/20 = 0.400   MRR@5: 0.312
