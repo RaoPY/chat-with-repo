@@ -1,6 +1,7 @@
 import streamlit as st
 from ingestion import clone_repo, load_files
 from chunking import chunk_files
+# from chunking import chunk_files_ast
 from embeddings import embed_and_store, get_chroma_collection, is_already_indexed
 from llm import answer_question
 
@@ -54,6 +55,7 @@ with st.sidebar:
 
                 with st.spinner("Chunking files..."):
                     chunks = chunk_files(files)
+                    # chunks = chunk_files_ast(files)
 
                 with st.spinner(f"Embedding {len(chunks)} chunks (this may take a minute)..."):
                     embed_and_store(chunks, collection_name=repo_name)
