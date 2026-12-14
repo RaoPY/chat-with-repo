@@ -27,7 +27,7 @@ Built with free, local-first tools, the application can work offline once the re
 3. **Embedding** — converts each chunk into a vector using a local sentence-transformer model, capturing its semantic meaning.
 4. **Storage** — stores vectors + metadata (file path, chunk index) in a local ChromaDB collection, one collection per repo.
 5. **Retrieval** — embeds the user's question in the same way and uses ChromaDB to retrieve the five most semantically similar chunks.
-6. **Generation** — inserts the retrieved chunks into a prompt template as context along with the user's question, then sends it to an LLM (Ollama or Gemini) to generate the answer.
+6. **Generation** — builds a prompt using the recent conversation history, the retrieved chunks as context, and the user's question, then sends it to an LLM (Ollama or Gemini) to generate the answer.
 
 ## Tech Stack
 
@@ -36,7 +36,7 @@ Built with free, local-first tools, the application can work offline once the re
 | Embeddings | `sentence-transformers` (`all-MiniLM-L6-v2`) | Free, local, and fast (a code-specific model may improve retrieval quality at a higher resource cost) |
 | Vector store | ChromaDB | Embedded/local vector database — zero infrastructure, no account, and no Docker required |
 | LLM (local) | Ollama (`qwen2.5-coder:1.5b`) | Free, runs locally on modest hardware, no API limits |
-| LLM (cloud, optional) | Google Gemini (`gemini-3.6-flash`) | Optional cloud alternative with a generous free tier (subject to Google's current terms and limits) |
+| LLM (cloud, optional) | Google Gemini (`gemini-3.8-flash`) | Optional cloud alternative with a generous free tier (subject to Google's current terms and limits) |
 | UI | Streamlit | Simple and fast way to build an interactive chat interface |
 | Package management | `uv` | Fast, modern dependency and virtual environment management |
 
@@ -91,15 +91,56 @@ Built with free, local-first tools, the application can work offline once the re
 
 ## Design Decisions & Tradeoffs
 
-- **Fixed-size chunking over AST-aware chunking** — simpler and language-independent, works consistently across `.py`, `.js`, `.md`, and other supported files. The tradeoff is some loss of precision because a chunk can cut a function or class in half (overlap helps partially mitigate this).
+- **Fixed-size chunking over AST-aware chunking** — fixed-size chunking is simpler and language-independent, and works consistently across `.py`, `.js`, `.md`, and other supported files. The tradeoff is some loss of precision because a chunk can cut a function or class in half, though overlap helps partially mitigate this. The optional Python AST chunker improved definition retrieval in the evaluation below but lowered file-level MRR, so it remains an experiment rather than the default.
 - **Local-first, cloud-optional LLM** — the app defaults to Ollama (fully private, zero cost, no rate limits) but supports swapping to Gemini through a simple environment configuration. This keeps the LLM provider abstracted rather than hardcoded to a single provider.
 - **`sentence-transformers` (Hugging Face) for embeddings, Ollama for generation** — rather than using Ollama for both, embeddings use a dedicated library for fast local batch processing and remain independent of whether Ollama is running. Ollama embedding models such as `nomic-embed-text` are also a reasonable alternative.
 - **ChromaDB over hosted vector DBs** (e.g. Pinecone) — for a local, single-user, zero-cost project, an embedded database avoids unnecessary infrastructure. A hosted vector database would be worth reconsidering for a multi-user deployment.
 
+## Chunking Experiment: Fixed vs AST
+
+Both strategies were evaluated on the same 20 retrieval questions.
+
+- Repository: `pallets/flask` at commit `49943b5`
+- Embedding model: `all-MiniLM-L6-v2`
+- Retrieval: top 5 chunks from ChromaDB
+- Fixed chunking: 800 characters with 100-character overlap
+- Simple AST chunking: one chunk per top-level function, and one header chunk plus one chunk per method for classes
+
+| Strategy | Chunks | File Hit@5 | File MRR@5 | Definition Hit@5 | Definition MRR@5 |
+|---|---:|---:|---:|---:|---:|
+| Fixed-size | 898 | 18/20 (0.900) | 0.754 | 8/20 (0.400) | 0.312 |
+| Simple AST | 1029 | 17/20 (0.850) | 0.567 | 13/20 (0.650) | 0.421 |
+
+**Metrics:**
+
+- `File Hit@5`: the expected file appears in any of the top 5 retrieved chunks.
+- `Definition Hit@5`: the expected `def`/`class` definition appears in any of the top 5 chunks.
+- `MRR@5`: mean reciprocal rank of the first correct result.
+
+**Observations:**
+
+- AST chunking improved definition retrieval: `Definition Hit@5` rose from 40% to 65%, and `Definition MRR@5` rose from 0.312 to 0.421. Function and method boundaries make it more likely that the exact definition is retrieved as a coherent chunk.
+- AST chunking lowered file-level ranking: `File Hit@5` dropped slightly from 18 to 17, but `File MRR@5` dropped more sharply from 0.754 to 0.567. The correct file still appears in most top-5 lists, but often later.
+- Possible reasons: AST produces more chunks (1029 vs 898), method chunks can be too small and lose surrounding context, and class header chunks can be large and generic. Long methods or class headers can also exceed the embedding model's input limit, so only the beginning of the chunk is embedded; fixed-size chunks avoid this with their 800-character cap.
+
+## Performance Improvement: Caching the Embedding Model
+
+The embedding model is loaded once and reused, instead of being recreated on every call. The ChromaDB client is cached in the same way, avoiding repeated client setup.
+
+In three repeated runs within the same process, only the first run loads the model. Before caching, every run reloaded the model weights, adding roughly 5 seconds each time; after caching, later runs dropped to about 0.02 seconds.
+
+| Run | Before caching | After caching |
+|---|---:|---:|
+| 1 | 5.88s | 5.53s |
+| 2 | 5.24s | 0.02s |
+| 3 | 5.27s | 0.02s |
+
+Timings are from my local machine and may vary by hardware.
+
 ## Future Improvements
 
-- **Conversation memory** — pass recent chat history into the prompt (or use query rewriting) so follow-up questions work naturally.
-- **AST-aware chunking** — split code along function/class boundaries instead of fixed character counts for more coherent chunks.
+- **Improve AST chunking** — extend it beyond Python to other supported languages so chunking follows function/class boundaries. Also add file-path headers and chunk-size caps, then compare against fixed-size chunking with the same evaluation.
+- **Hybrid retrieval** — combine BM25 keyword search (exact term matching) with vector search (semantic matching) to improve exact identifier and definition matches.
 - **Cross-file awareness** — understand imports and function calls across files rather than relying only on per-chunk similarity.
 - **"Explain this PR/diff" mode** — a second use case beyond repository Q&A.
 - **Incremental re-indexing** — detect new commits and re-embed only changed files, instead of performing a full re-index.
